@@ -1,0 +1,57 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum LeaveType {
+  ANNUAL
+  SICK
+  UNPAID
+}
+
+enum LeaveStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Employee {
+  id                 String         @id @default(uuid())
+  tenantId           String         @map("tenant_id")
+  name               String
+  annualLeaveBalance Int            @map("annual_leave_balance")
+  leaveRequests      LeaveRequest[]
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
+
+  @@index([tenantId])
+  @@map("employees")
+}
+
+model LeaveRequest {
+  id            String      @id @default(uuid())
+  tenantId      String      @map("tenant_id")
+  employeeId    String      @map("employee_id")
+  employee      Employee    @relation(fields: [employeeId], references: [id])
+  leaveType     LeaveType   @map("leave_type")
+  startDate     DateTime    @map("start_date") @db.Date
+  endDate       DateTime    @map("end_date") @db.Date
+  daysRequested Int         @map("days_requested")
+  reason        String?     @db.Text
+  status        LeaveStatus @default(PENDING)
+  approvedBy    String?     @map("approved_by")
+  approvedAt    DateTime?   @map("approved_at")
+  rejectedBy    String?     @map("rejected_by")
+  rejectedAt    DateTime?   @map("rejected_at")
+  rejectComment String?     @map("reject_comment") @db.Text
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  @@index([tenantId, employeeId, status])
+  @@index([tenantId, createdAt])
+  @@map("leave_requests")
+}
